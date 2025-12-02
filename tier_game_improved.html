@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Was macht das Tier?</title>
+
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+    background-image: url('fon5.jpg');
+    background-size: cover;
+    background-position: center;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: sans-serif;
+    overflow: hidden;
+  }
+
+  #startBtn {
+    padding: 15px 35px;
+    font-size: 2em;
+    border: none;
+    border-radius: 15px;
+    cursor: pointer;
+    background: #fff5c4;
+    box-shadow: 0 0 10px #ffd200;
+    transition: transform 0.2s;
+  }
+
+  #startBtn:hover {
+    transform: scale(1.1);
+  }
+
+  .row {
+    display: flex;
+    gap: 20px;
+    margin-top: 25px;
+  }
+
+  .pic {
+    width: 150px;
+    cursor: pointer;
+    border: 5px solid transparent;
+    border-radius: 15px;
+    transition: transform 0.3s, border 0.3s;
+  }
+
+  .pic:hover {
+    transform: scale(1.1);
+    border: 5px solid gold;
+  }
+
+  /* Крупные картинки */
+  #bigImagesContainer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0,0,0,0.6);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 50px;
+    z-index: 10;
+    animation: fadeIn 0.4s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .bigPic {
+    width: 300px;
+    border-radius: 20px;
+    box-shadow: 0 0 20px white;
+    animation: zoomIn 0.5s ease;
+  }
+
+  @keyframes zoomIn {
+    from { transform: scale(0.2); }
+    to { transform: scale(1); }
+  }
+
+  /* Звезда */
+  #star {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    width: 150px;
+    display: none;
+    animation: starPop 0.6s ease;
+    z-index: 20;
+  }
+
+  @keyframes starPop {
+    0% { transform: scale(0); opacity: 0; }
+    60% { transform: scale(1.3); opacity: 1; }
+    100% { transform: scale(1); }
+  }
+</style>
+</head>
+<body>
+
+<button id="startBtn">START</button>
+<img id="star" src="star.png" />
+
+<div id="bigImagesContainer">
+  <img id="bigAnimal" class="bigPic">
+  <img id="bigAction" class="bigPic">
+</div>
+
+<div class="row" id="animalsRow">
+  <img src="Papagei.jpeg" class="pic animal" data-name="Papagei">
+  <img src="Känguru.jpeg" class="pic animal" data-name="Känguru">
+  <img src="Robbe.jpeg" class="pic animal" data-name="Robbe">
+  <img src="Schildkröte.jpeg" class="pic animal" data-name="Schildkröte">
+  <img src="Zebra.jpeg" class="pic animal" data-name="Zebra">
+  <img src="Affe.jpeg" class="pic animal" data-name="Affe">
+</div>
+
+<div class="row" id="actionsRow">
+  <img src="rennt.png" class="pic action" data-act="rennt">
+  <img src="malt.png" class="pic action" data-act="malt">
+  <img src="hüpft.png" class="pic action" data-act="hüpft">
+  <img src="rutscht.png" class="pic action" data-act="rutscht">
+  <img src="schaukelt.png" class="pic action" data-act="schaukelt">
+  <img src="klettert.png" class="pic action" data-act="klettert">
+</div>
+
+<script>
+function randomizeRow(rowId) {
+  const row = document.getElementById(rowId);
+  const items = Array.from(row.children);
+  items.sort(() => Math.random() - 0.5);
+  row.innerHTML = "";
+  items.forEach(i => row.appendChild(i));
+}
+
+const phrases = [...];
+let currentPhrase = "";
+let expectedAnimal = "";
+let expectedAction = "";
+let canClick = false;
+let clickedAnimal = false;
+let clickedAction = false;
+let chosenAnimalSrc = "";
+let chosenActionSrc = "";
+
+const startBtn = document.getElementById('startBtn');
+const bigContainer = document.getElementById('bigImagesContainer');
+const bigAnimal = document.getElementById('bigAnimal');
+const bigAction = document.getElementById('bigAction');
+const star = document.getElementById('star');
+
+startBtn.addEventListener('click', () => {
+  randomizeRow("animalsRow");
+  randomizeRow("actionsRow");
+
+  const randomIndex = Math.floor(Math.random() * phrases.length);
+  currentPhrase = phrases[randomIndex];
+
+  const audio = new Audio(currentPhrase.replaceAll(" ", "_") + ".wav");
+  audio.play();
+
+  const parts = currentPhrase.split(" ");
+  expectedAnimal = parts[1];
+  expectedAction = parts[2].replace('.', '');
+
+  canClick = true;
+  startBtn.style.display = "none";
+});
+
+// ЖИВОТНЫЕ
+const animals = document.querySelectorAll('.animal');
+animals.forEach(a => {
+  a.addEventListener('click', () => {
+    if (!canClick) return;
+    if (a.dataset.name === expectedAnimal) {
+      clickedAnimal = true;
+      chosenAnimalSrc = a.src;
+      a.style.border = "5px solid lime";
+    }
+    checkWin();
+  });
+});
+
+// ДЕЙСТВИЯ
+const actions = document.querySelectorAll('.action');
+actions.forEach(a => {
+  a.addEventListener('click', () => {
+    if (!canClick) return;
+    if (a.dataset.act === expectedAction) {
+      clickedAction = true;
+      chosenActionSrc = a.src;
+      a.style.border = "5px solid lime";
+    }
+    checkWin();
+  });
+});
+
+function showBigImages() {
+  bigAnimal.src = chosenAnimalSrc;
+  bigAction.src = chosenActionSrc;
+  bigContainer.style.display = 'flex';
+}
+
+function hideBigImages() {
+  bigContainer.style.display = 'none';
+}
+
+function showStar() {
+  star.style.display = 'block';
+  setTimeout(() => star.style.display = 'none', 1200);
+}
+
+function resetBorders() {
+  animals.forEach(a => a.style.border = "5px solid transparent");
+  actions.forEach(a => a.style.border = "5px solid transparent");
+}
+
+function checkWin() {
+  if (clickedAnimal && clickedAction) {
+    canClick = false;
+    showStar();
+    showBigImages();
+
+    const aufnahme = new Audio("Was_macht_" + expectedAnimal + ".wav");
+    aufnahme.play();
+
+    aufnahme.onended = () => {
+      const full = new Audio(currentPhrase.replaceAll(" ", "_") + ".wav");
+      full.play();
+
+      full.onended = () => {
+        hideBigImages();
+        resetBorders();
+        startBtn.style.display = "block";
+        clickedAnimal = false;
+        clickedAction = false;
+      };
+    };
+  }
+}
+</script>
+
+</body>
+</html>

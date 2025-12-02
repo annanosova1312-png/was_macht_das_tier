@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Was machen die Tiere?</title>
+
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+    background-image: url('fon5.jpg');
+    background-size: cover;
+    background-position: center;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-family: sans-serif;
+    overflow: hidden;
+  }
+
+  h1 {
+    margin-top: 10px;
+    font-size: 3em;
+    color: #fff;
+    text-shadow: 3px 3px 8px black;
+  }
+
+  #startBtn {
+    padding: 15px 35px;
+    font-size: 2em;
+    border: none;
+    border-radius: 15px;
+    cursor: pointer;
+    background: #fff5c4;
+    box-shadow: 0 0 10px #ffd200;
+    transition: transform 0.2s;
+  }
+
+  #startBtn:hover { transform: scale(1.1); }
+
+  .row {
+    display: flex;
+    gap: 20px;
+    margin-top: 20px;
+  }
+
+  .pic {
+    width: 150px;
+    cursor: pointer;
+    border: 5px solid transparent;
+    border-radius: 15px;
+    transition: transform 0.3s, border 0.3s;
+  }
+
+  .pic:hover { transform: scale(1.1); border: 5px solid gold; }
+
+  #bigImagesContainer {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    background: rgba(0,0,0,0.6);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 50px;
+    z-index: 10;
+  }
+
+  .bigPic {
+    width: 300px;
+    border-radius: 20px;
+    box-shadow: 0 0 20px white;
+    animation: zoomIn 0.5s ease;
+  }
+
+  @keyframes zoomIn { from { transform: scale(0.2);} to { transform: scale(1);} }
+
+  #star {
+    position: fixed;
+    top: 20px; right: 20px;
+    width: 150px;
+    display: none;
+    z-index: 20;
+    animation: starPop 0.6s ease;
+  }
+
+  @keyframes starPop {
+    0% { transform: scale(0); opacity: 0; }
+    60% { transform: scale(1.3); opacity: 1; }
+    100% { transform: scale(1); }
+  }
+</style>
+</head>
+<body>
+
+<h1>Was machen die Tiere?</h1>
+<button id="startBtn">START</button>
+<img id="star" src="star.png" />
+
+<div id="bigImagesContainer">
+  <img id="bigAnimal" class="bigPic">
+  <img id="bigAction" class="bigPic">
+</div>
+
+<div class="row" id="animalsRow">
+  <img src="papagei.jpeg" class="pic animal" data-name="Papagei">
+  <img src="kaenguru.jpeg" class="pic animal" data-name="Känguru">
+  <img src="robbe.jpeg" class="pic animal" data-name="Robbe">
+  <img src="schildkroete.jpeg" class="pic animal" data-name="Schildkröte">
+  <img src="zebra.jpeg" class="pic animal" data-name="Zebra">
+  <img src="affe.jpeg" class="pic animal" data-name="Affe">
+</div>
+
+<div class="row" id="actionsRow">
+  <img src="rennt.png" class="pic action" data-act="rennt">
+  <img src="malt.png" class="pic action" data-act="malt">
+  <img src="hüpft.png" class="pic action" data-act="hüpft">
+  <img src="rutscht.png" class="pic action" data-act="rutscht">
+  <img src="schaukelt.png" class="pic action" data-act="schaukelt">
+  <img src="klettert.png" class="pic action" data-act="klettert">
+</div>
+
+<script>
+// --- АУДИО СИСТЕМА: один плеер для всех звуков ---
+const audioPlayer = new Audio();
+audioPlayer.onended = () => { if (audioQueue.length) playNextInQueue(); };
+let audioQueue = [];
+
+function playAudioSequence(arr) {
+  audioQueue = arr;
+  playNextInQueue();
+}
+
+function playNextInQueue() {
+  const next = audioQueue.shift();
+  if (!next) return;
+  audioPlayer.src = next;
+  audioPlayer.play();
+}
+
+// --- ДАННЫЕ ---
+const phrases = [
+  "Der Papagei rennt","Der Papagei malt","Der Papagei hüpft","Der Papagei rutscht","Der Papagei schaukelt","Der Papagei klettert",
+  "Das Känguru rennt","Das Känguru malt","Das Känguru hüpft","Das Känguru rutscht","Das Känguru schaukelt","Das Känguru klettert",
+  "Die Robbe rennt","Die Robbe malt","Die Robbe hüpft","Die Robbe rutscht","Die Robbe schaukelt","Die Robbe klettert",
+  "Die Schildkröte rennt","Die Schildkröte malt","Die Schildkröte hüpft","Die Schildkröte rutscht","Die Schildkröte schaukelt","Die Schildkröte klettert",
+  "Das Zebra rennt","Das Zebra malt","Das Zebra hüpft","Das Zebra rutscht","Das Zebra schaukelt","Das Zebra klettert",
+  "Der Affe rennt","Der Affe malt","Der Affe hüpft","Der Affe rutscht","Der Affe schaukelt","Der Affe klettert"
+];
+
+let currentPhrase = "";
+let expectedAnimal = "";
+let expectedAction = "";
+let canClick = false;
+let clickedAnimal = false;
+let clickedAction = false;
+let chosenAnimalSrc = "";
+let chosenActionSrc = "";
+
+const startBtn = document.getElementById('startBtn');
+const bigContainer = document.getElementById('bigImagesContainer');
+const bigAnimal = document.getElementById('bigAnimal');
+const bigAction = document.getElementById('bigAction');
+const star = document.getElementById('star');
+const animals = document.querySelectorAll('.animal');
+const actions = document.querySelectorAll('.action');
+
+// --- Перемешивание ---
+function randomizeRow(id) {
+  const row = document.getElementById(id);
+  const arr = Array.from(row.children);
+  arr.sort(() => Math.random() - 0.5);
+  row.innerHTML = "";
+  arr.forEach(x => row.appendChild(x));
+}
+
+// --- СТАРТ ---
+startBtn.addEventListener('click', () => {
+  randomizeRow('animalsRow');
+  randomizeRow('actionsRow');
+
+  const i = Math.floor(Math.random() * phrases.length);
+  currentPhrase = phrases[i];
+
+  const parts = currentPhrase.split(" ");
+  expectedAnimal = parts[1];
+  expectedAction = parts[2];
+
+  playAudioSequence([ currentPhrase.replaceAll(" ", "_") + ".wav" ]);
+
+  canClick = true;
+  startBtn.style.display = "none";
+});
+
+// --- ОБРАБОТКА ВЫБОРА ---
+animals.forEach(a => a.addEventListener('click', () => {
+  if (!canClick) return;
+  if (a.dataset.name === expectedAnimal) {
+    clickedAnimal = true;
+    chosenAnimalSrc = a.src;
+    a.style.border = "5px solid lime";
+  }
+  checkWin();
+}));
+
+actions.forEach(a => a.addEventListener('click', () => {
+  if (!canClick) return;
+  if (a.dataset.act === expectedAction) {
+    clickedAction = true;
+    chosenActionSrc = a.src;
+    a.style.border = "5px solid lime";
+  }
+  checkWin();
+}));
+
+// --- АНИМАЦИИ ---
+function showStar() {
+  star.style.display = 'block';
+  setTimeout(() => star.style.display = 'none', 1200);
+}
+
+function showBigImages() {
+  bigAnimal.src = chosenAnimalSrc;
+  bigAction.src = chosenActionSrc;
+  bigContainer.style.display = 'flex';
+}
+
+function hideBigImages() {
+  bigContainer.style.display = 'none';
+}
+
+function resetBorders() {
+  animals.forEach(a => a.style.border = "5px solid transparent");
+  actions.forEach(a => a.style.border = "5px solid transparent");
+}
+
+// --- ЛОГИКА ПОБЕДЫ ---
+function checkWin() {
+  if (clickedAnimal && clickedAction) {
+    canClick = false;
+    showStar();
+    showBigImages();
+
+    playAudioSequence([
+      "Was_macht_" + expectedAnimal + ".wav",
+      currentPhrase.replaceAll(" ", "_") + ".wav"
+    ]);
+
+    audioPlayer.onended = () => {
+      if (audioQueue.length) return playNextInQueue();
+
+      hideBigImages();
+      resetBorders();
+      clickedAnimal = false;
+      clickedAction = false;
+      startBtn.style.display = "block";
+    };
+  }
+}
+</script>
+</body>
+</html>
